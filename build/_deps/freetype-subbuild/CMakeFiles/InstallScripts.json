@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Ising_Model/build/_deps/freetype-subbuild/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

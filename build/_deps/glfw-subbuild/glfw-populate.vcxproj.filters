@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-mkdir.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-download.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-update.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-patch.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-configure.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-build.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-install.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\bf4ffd9d4317b183a21c0b08e0d0e52e\glfw-populate-test.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\1782bf290a879af3a1ed42c6fa11c1e8\glfw-populate-complete.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\d78a58fa43123e5637dab0c021e08cb4\glfw-populate.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Ising_Model\build\_deps\glfw-subbuild\CMakeFiles\glfw-populate" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{51AA987C-8D1B-3FB9-AC0E-3080E1EC29C9}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

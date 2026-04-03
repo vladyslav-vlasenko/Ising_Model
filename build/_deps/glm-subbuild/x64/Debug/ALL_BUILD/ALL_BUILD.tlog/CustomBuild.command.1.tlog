@@ -1,0 +1,10 @@
+^C:\ISING_MODEL\BUILD\_DEPS\GLM-SUBBUILD\CMAKELISTS.TXT
+setlocal
+C:\Users\Админ\Downloads\cmake-4.2.0-rc2-windows-x86_64\cmake-4.2.0-rc2-windows-x86_64\bin\cmake.exe -SC:/Ising_Model/build/_deps/glm-subbuild -BC:/Ising_Model/build/_deps/glm-subbuild --check-stamp-file C:/Ising_Model/build/_deps/glm-subbuild/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
