@@ -1,3 +1,0 @@
-C:/Ising_Model/build/_deps/freetype-subbuild/CMakeFiles/freetype-populate.dir
-C:/Ising_Model/build/_deps/freetype-subbuild/CMakeFiles/ALL_BUILD.dir
-C:/Ising_Model/build/_deps/freetype-subbuild/CMakeFiles/ZERO_CHECK.dir
