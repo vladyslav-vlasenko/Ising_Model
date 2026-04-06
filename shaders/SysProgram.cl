@@ -17,7 +17,7 @@ int energy_change(int* neighbors, int spin)
     int energ_ch = 2*spin*spin_sum;
     return energ_ch;
 }
-__kernel void ChangingState(__read_only image2d_t SysSpins, __write_only image2d_t intermid)
+__kernel void ChangingState(__read_only image2d_t SysSpins, __write_only image2d_t intermid, float temprature)
 {
     int2 id = (int2)(get_global_id(0), get_global_id(1));
     sampler_t smp = CLK_ADDRESS_CLAMP_TO_EDGE|CLK_FILTER_NEAREST|CLK_NORMALIZED_COORDS_FALSE;
@@ -33,10 +33,9 @@ __kernel void ChangingState(__read_only image2d_t SysSpins, __write_only image2d
         neigbors[1] = read_imagei(SysSpins, smp, (int2)(id.x, (id.y+255)%256)).y;
         neigbors[2] = read_imagei(SysSpins, smp, (int2)((id.x+257)%256, id.y)).y;
         neigbors[3] = read_imagei(SysSpins, smp, (int2)(id.x, (id.y+257)%256)).y;
-        int energ_ch = (float)energy_change(neigbors, spinState.y);
+        float energ_ch = (float)energy_change(neigbors, spinState.y);
         float prob =(float)abs(s)/2147483647.0f;
-        float T = 2.0f;
-        float coef = exp(-energ_ch/T);
+        float coef = exp(-energ_ch/(temprature));
         if ((prob<=coef && coef<1.0f) || coef>=1.0f)
         {
             spinState.y = -spinState.y;

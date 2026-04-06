@@ -93,8 +93,6 @@ Processor::Processor(GLFWwindow* window)
 		clGetPlatformInfo(platforms[i], CL_PLATFORM_NAME, name_size, name, NULL);
 		if (strstr(info, "cl_khr_gl_sharing") != 0)
 		{
-			std::cout << "PLATFORM NAME : " << name << std::endl;
-			std::cout << "PLATFORM EXTENSIONS : " << info << std::endl;
 			cl_gl_platform = platforms[i];
 		}
 
@@ -104,10 +102,6 @@ Processor::Processor(GLFWwindow* window)
 	if (cl_gl_platform != 0)
 	{
 		clGetGLContextInfoKHR_func = (clGetGLContextInfoKHRptr)clGetExtensionFunctionAddressForPlatform(cl_gl_platform, "clGetGLContextInfoKHR");
-		if (clGetGLContextInfoKHR_func)
-		{
-			std::cout << "FUNCTION FOUND!!!" << std::endl;
-		}
 	}
 	HDC currentDeviceContext = wglGetCurrentDC();
 	HGLRC currentRenderContext = wglGetCurrentContext();

@@ -1,10 +1,10 @@
 #include "System.h"
 int SysWIDTH = 256;
 int SysHEIGHT = 256;
-
+float Temprature = 5.0f;
 System::System(GLFWwindow* window, std::string program_source, Shader* System_Shader) : Processor(window), win(window), SysShader(System_Shader)
 {
-	winData = (windowData*)glfwGetWindowUserPointer(window);
+	winData = (contextData*)glfwGetWindowUserPointer(window);
 	int* SpinsInit = new int[4 * SysWIDTH * SysHEIGHT];
 	std::random_device rd;
 
@@ -80,6 +80,7 @@ System::System(GLFWwindow* window, std::string program_source, Shader* System_Sh
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 * sizeof(unsigned int), ebo, GL_STATIC_DRAW);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
+	transformMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(-0.3f, 0.0f, 0.0f));
 }
 
 void System::RenderSystem()
@@ -90,6 +91,7 @@ void System::RenderSystem()
 	glBindTexture(GL_TEXTURE_2D, SysSpinsTexture);
 	SysShader->use();
 	SysShader->SetInt("SysTex", 0);
+	SysShader->SetMat4("transform", transformMatrix);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glBindVertexArray(0);
@@ -105,7 +107,7 @@ void System::ComputeSystem()
 	size_t local_worksize[] = { 16, 16 };
 	clSetKernelArg(program->getKernelID("ChangingState"), 0, sizeof(cl_mem), &cl_SysSpinsTexture);
 	clSetKernelArg(program->getKernelID("ChangingState"), 1, sizeof(cl_mem), &intermidTex);
-
+	clSetKernelArg(program->getKernelID("ChangingState"), 2, sizeof(float), &Temprature);
 	cl_event ChangingState_fin;
 	clEnqueueNDRangeKernel(queue, program->getKernelID("ChangingState"), 2, nullptr, global_worksize, local_worksize, 1, &acquire, &ChangingState_fin);
 	clSetKernelArg(program->getKernelID("WritingBuffer"), 0, sizeof(cl_mem), &cl_SysSpinsTexture);
