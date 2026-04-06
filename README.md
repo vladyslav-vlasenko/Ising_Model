@@ -14,3 +14,8 @@ The simulation is powered by a custom-built UI framework designed for low-latenc
 * **Bindless Textures**: Minimal driver overhead for texture management and instanced rendering.
 * **Persistent Mapping**: Efficient CPU-GPU buffer synchronization for real-time UI state updates.
 * **Event-driven Input**: High-frequency mouse/keyboard polling (300-600 FPS UI refresh rate).
+
+  
+
+https://github.com/user-attachments/assets/f22ed45f-933c-4767-ad3b-c25b1362d483
+
