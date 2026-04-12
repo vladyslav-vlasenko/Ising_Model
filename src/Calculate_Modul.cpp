@@ -129,6 +129,13 @@ Processor::Processor(GLFWwindow* window)
 	queue = clCreateCommandQueueWithProperties(cl_gl_context, cl_gl_device, &queue_props, NULL);
 }
 
+Processor::~Processor()
+{
+	clReleaseCommandQueue(queue);
+	clReleaseContext(cl_gl_context);
+	clReleaseDevice(cl_gl_device);
+}
+
 /*void Processor::Process()
 {
 	int buffer[60];

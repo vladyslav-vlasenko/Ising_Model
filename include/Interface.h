@@ -31,12 +31,13 @@
 #define SLIDER_CALLED_FIRST (1<<1)
 #define SLIDER_WAIT_TO_CLOSE (1<<2)
 
-#define INPUT_FIRST_LAUNCH 1
-#define INPUT_CALLED (1<<1)
-#define INPUT_ACTIVE (1<<2)
-#define INPUT_NOT_UPDATED (1<<3)
-#define	INPUT_NEW_LETTER (1<<4)
-#define INPUT_TEXT_SHIFT (1<<5)
+#define TEXTFIELD_INPUT 1
+#define TEXTFIELD_FIRST_LAUNCH (1<<1)
+#define TEXTFIELD_CALLED (1<<2)
+#define TEXTFIELD_INPUT_ACTIVE (1<<3)
+#define TEXTFIELD_NOT_UPDATED (1<<4)
+#define	TEXTFIELD_NEW_LETTER (1<<5)
+#define TEXTFIELD_TEXT_SHIFT (1<<6)
 
 
 #define TEXT_BACKSPACE 1
@@ -190,7 +191,9 @@ __declspec(align(16)) struct Character_For_SSBO
 enum class GCDenum
 {
 	GCD_NDC, //Normalized coordinates;
-	GCD_SC   //Screen coordinates;
+	GCD_SC,   //Screen coordinates;
+	GCD_INPUT_FIELD,  //enum for input field creation
+	GCD_TEXT_FIELD  //enum for simple text field creation 
 };
 void load_cursor_image(std::string filename, unsigned char*& data, int& width, int& height);
 void load_image(std::string filename, unsigned char*& data, int& width, int& height, GLenum& format);
@@ -199,7 +202,7 @@ void generateTexture(unsigned int& texture, unsigned char* data, int& width, int
 class Button;
 class ButtonBlock;
 class Slider;
-class InputField;
+class TextField;
 /*********************************************************************************/
 /*********************************************************************************/
 /*********************************************************************************/
@@ -231,7 +234,7 @@ private:
 
 	std::vector<BUTTON_SSBO> Buttons_SSBO_storage;
 	std::vector<Slider*> Sliders;
-	std::vector<InputField*> InputFields;
+	std::vector<TextField*> TextFields;
 public:
 	GLFWwindow* win;
 	
@@ -250,19 +253,21 @@ public:
 	Slider* createDynamicSlider(std::string sliderFrame_img, std::string sliderPoint_img, vec2sq<float> sliderPos, int Mask, void (*SliderCallback)(Button* slider, void* args), void (*SliderAppear)(Slider* slider, void* args),
 		void (*SliderDisplay)(Slider* slider, void* args), void (*SliderHide)(Slider* slider, void* args), void* SliderCallback_args,
 		void* SliderAppear_args, void* SliderDisplay_args, void* SliderHide_args);
-	InputField* createDynamicInputField(std::string line_filename,
-		float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask, void (*InputFieldAppearFunc)(InputField*, void*),
-		void (*InputFieldHideFunc)(InputField*, void*), void (*InputFieldDisplayFunc)(InputField*, void*), void* InputFieldAppear_args,
+	TextField* createDynamicInputField(std::string line_filename,
+		float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask, void (*InputFieldAppearFunc)(TextField*, void*),
+		void (*InputFieldHideFunc)(TextField*, void*), void (*InputFieldDisplayFunc)(TextField*, void*), void* InputFieldAppear_args,
 		void* InputFieldHide_args, void* InputFieldDisplay_args);
+	TextField* createStaticTextField(std::string line_filename,
+		float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask);
 	void releaseButton(Button*& button);
 	void releaseButtonBlock(ButtonBlock*& button_block);
 	void releaseSlider(Slider*& slider);
-	void releaseInputField(InputField*& input);
+	void releaseTextField(TextField*& input);
 	void setDefaultWindowCallbacks();
 	contextData* getContextDataPointer();
 	friend class Button;
 	friend class Slider;
-	friend class InputField;
+	friend class TextField;
 };
 
 class Button
@@ -301,7 +306,7 @@ public:
 	static int GetMouseMask(ContextManager* context);
 	friend class ContextManager;
 	friend class ButtonBlock;
-	friend class InputField;
+	friend class TextField;
 	friend class Slider;
 };
 
@@ -422,10 +427,11 @@ namespace standardCallBacksForBlocks
 /*****************************************************************************/
 
 
-class InputField : public Button
+class TextField : public Button
 {
 private:
 	unsigned int textVAO, UBO, cursorVAO, cursorVBO, EBO, selectionVAO, selectionVBO;
+	int UBO_index;
 	float strBegin; //X-coordinate of the begining of the str
 	float strEnd; //X-coordinate of the end of the str
 	float effectiveFieldHeight;
@@ -447,9 +453,9 @@ private:
 	std::vector<glm::mat4> letter_transforms;
 	std::vector<vec2sq<float>> letterPos_list; //list of letters' positions
 	unsigned int amount_symb_updated;
-	void (*appear_func)(InputField*, void*);
-	void (*display_func)(InputField*, void*);
-	void (*hide_func)(InputField*, void*);
+	void (*appear_func)(TextField*, void*);
+	void (*display_func)(TextField*, void*);
+	void (*hide_func)(TextField*, void*);
 	void* appear_args;
 	void* display_args;
 	void* hide_args;
@@ -465,17 +471,18 @@ private:
 	void drawSelectionRect();
 	void activateInputField();
 	void drawTextInFBO();
-	InputField(ContextManager* currentContext, std::string line_filename,
-		float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask, bool if_static, void (*InputFieldAppearFunc)(InputField*, void*),
-		void (*InputFieldHideFunc)(InputField*, void*), void (*InputFieldDisplayFunc)(InputField*, void*), void* InputFieldAppear_args,
-		void* InputFieldHide_args, void* InputFieldDisplay_args);
+	TextField(ContextManager* currentContext, std::string line_filename,
+		float text_size, vec2sq<float> position, GCDenum textField_type, float sizeX, float sizeY, int Mask, bool if_static, void (*TextFieldAppearFunc)(TextField*, void*) = NULL,
+		void (*TextFieldHideFunc)(TextField*, void*) = NULL, void (*TextFieldDisplayFunc)(TextField*, void*) = NULL, void* TextFieldAppear_args = NULL,
+		void* TextFieldHide_args = NULL, void* TextFieldDisplay_args = NULL);
 public:
-	unsigned char inputFlags;
+	unsigned char textFlags;
 	vec2sq<float> callPos;
 	float baseline; //Y-coordinate of a baseline for correct text allignment
 	void transferAllSymbols(vec2sq<float> delta);
 	
 	void setCallPos(vec2sq<float> Call_Position);
+	void changeInscription(std::string new_text);
 	static void drawAllTexts(ContextManager* currentContext);
 	friend void key_callback(GLFWwindow* window, int key, int, int action, int mods);
 	friend void char_callback(GLFWwindow* window, unsigned int codepoint);
@@ -486,17 +493,17 @@ namespace standardCallBacksForInputField
 {
 	struct Condition_struct
 	{
-		bool (*condition_func)(InputField* inputField, void* condition_args);
+		bool (*condition_func)(TextField* inputField, void* condition_args);
 		void* condition_args;
-		Condition_struct(bool (*CondFunc)(InputField* inputField, void* condition_args), void* CondArgs)
+		Condition_struct(bool (*CondFunc)(TextField* textField, void* condition_args), void* CondArgs)
 			: condition_func(CondFunc), condition_args(CondArgs)
 		{}
 	};
-	void InputFieldAppear(InputField* input, void* args);
-	void InputFieldHide(InputField* input, void* args);
-	void InputFieldDisplay(InputField* input, void* args);
+	void TextFieldAppear(TextField* text_field, void* args);
+	void TextFieldHide(TextField* text_field, void* args);
+	void TextFieldDisplay(TextField* text_field, void* args);
 }
 
 void drawAllElementsInFBO(ContextManager* context);
 void displayButtons(ContextManager* context, Shader& interfaceShader, unsigned int scrVAO);
-void checkFPS(float delta_time);
+int checkFPS(float delta_time);

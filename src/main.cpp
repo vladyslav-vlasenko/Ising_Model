@@ -47,12 +47,20 @@ int main()
 	float delta_time;
 	
 	Button* tempratureButton = context->createStaticButton(A "temp_button.png", vec2sq<float>(0.5f, 0.9f), 0, 0, 10, NULL, NULL);
+	Button* autonomousButton = context->createStaticButton(A "auto_button.png", vec2sq<float>(0.8f, 0.9f), 0, 0, 20, auto_button_callback, (void*)(&system));
 	standardCallBacksForSlider::Condition_struct sliderAppearConditions(slider_appear_func, (void*)tempratureButton);
 	standardCallBacksForSlider::Condition_struct sliderHideConditions(slider_hide_func, (void*)window);
 	Slider* tempratureSlider = context->createDynamicSlider(A "slider_frame_img.png", A "slider_point_img.png", vec2sq<float>(0.0f, 0.0f), 80, slider_callback, standardCallBacksForSlider::SliderAppear,
 		standardCallBacksForSlider::SliderVerticalDisplay, standardCallBacksForSlider::SliderHide, NULL, (void*)(&sliderAppearConditions),
 		NULL, (void*)(&sliderHideConditions));
-	tempratureSlider->button_callback_args = (void*)(&tempratureSlider->slider_value);
+	SLIDER_CALLBACK_ARGS slider_callback_args = { &tempratureSlider->slider_value, &system };
+	tempratureSlider->button_callback_args = (void*)(&slider_callback_args);
+	
+	TextField* temprature_text_field = context->createStaticTextField(A "text_field_template.png", 0, vec2sq<float>(0.67f, 0.5f), 0, 0, 110);
+	TextField* magnetization_text_field = context->createStaticTextField(A "text_field_template.png", 0, vec2sq<float>(0.67f, 0.3f), 0, 0, 120);
+	TextField* energy_text_field = context->createStaticTextField(A "text_field_template.png", 0, vec2sq<float>(0.67f, 0.1f), 0, 0, 130);
+	TextField* fps_text_field = context->createStaticTextField(A "text_field_template.png", 0, vec2sq<float>(0.67f, -0.1f), 0, 0, 140);
+	fps_text_field->changeInscription("FPS: ");
 	unsigned int scrVAO, scrVBO, scrEBO;
 	glGenVertexArrays(1, &scrVAO);
 	glGenBuffers(1, &scrVBO);
@@ -68,16 +76,24 @@ int main()
 	glEnableVertexAttribArray(1);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
-	while (!glfwWindowShouldClose(window))
+	int FPS = 0;
+	while (!glfwWindowShouldClose(window) || (system.SysFlags & SYSTEM_IS_SAFELY_CLOSED) == 0)
 	{
 
 		startTime = (float)glfwGetTime();
 		delta_time = startTime - prevTime;
 		prevTime = startTime;
-		checkFPS(delta_time);
+		int new_FPS = checkFPS(delta_time);
+		if (new_FPS != -1)
+		{
+			FPS = new_FPS;
+			std::string new_fps_text = "FPS: " + std::to_string(FPS);
+			fps_text_field->changeInscription(new_fps_text);
+		}
 		glClearColor(0.3f, 0.6f, 0.9f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT);
 		system.RenderSystem();
+		system.AsyncWork(temprature_text_field, magnetization_text_field, energy_text_field);
 		system.ComputeSystem();
 		glBindVertexArray(scrVAO);
 		tempratureSlider->sliderCall();
@@ -85,4 +101,5 @@ int main()
 		glfwPollEvents();
 		glfwSwapBuffers(window);
 	}
+	system.PrintCorreletionResults();
 }

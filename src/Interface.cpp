@@ -327,9 +327,9 @@ ContextManager::~ContextManager()
 		}
 			
 	}
-	for (int i = 0; i < InputFields.size(); i++)
+	for (int i = 0; i < TextFields.size(); i++)
 	{
-		releaseInputField(InputFields[i]);
+		releaseTextField(TextFields[i]);
 	}
 	for (int i = 0; i < Sliders.size(); i++)
 	{
@@ -423,22 +423,29 @@ void ContextManager::releaseSlider(Slider*& slider)
 	}
 }
 
-InputField* ContextManager::createDynamicInputField(std::string line_filename,
-	float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask, void (*InputFieldAppearFunc)(InputField*, void*),
-	void (*InputFieldHideFunc)(InputField*, void*), void (*InputFieldDisplayFunc)(InputField*, void*), void* InputFieldAppear_args,
+TextField* ContextManager::createDynamicInputField(std::string line_filename,
+	float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask, void (*InputFieldAppearFunc)(TextField*, void*),
+	void (*InputFieldHideFunc)(TextField*, void*), void (*InputFieldDisplayFunc)(TextField*, void*), void* InputFieldAppear_args,
 	void* InputFieldHide_args, void* InputFieldDisplay_args)
 {
 	LoadFonts();
-	return new InputField(this, line_filename, text_size, position, sizeX, sizeY, Mask, false, InputFieldAppearFunc, InputFieldHideFunc, InputFieldDisplayFunc, InputFieldAppear_args,
+	return new TextField(this, line_filename, text_size, position, GCDenum::GCD_INPUT_FIELD, sizeX, sizeY, Mask, false, InputFieldAppearFunc, InputFieldHideFunc, InputFieldDisplayFunc, InputFieldAppear_args,
 		InputFieldHide_args, InputFieldDisplay_args);
 }
 
-void ContextManager::releaseInputField(InputField*& input)
+TextField* ContextManager::createStaticTextField(std::string line_filename,
+	float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask)
 {
-	if (input)
+	LoadFonts();
+	return new TextField(this, line_filename, text_size, position, GCDenum::GCD_TEXT_FIELD, sizeX, sizeY, Mask, true);
+}
+
+void ContextManager::releaseTextField(TextField*& text_field)
+{
+	if (text_field)
 	{
-		delete input;
-		input = nullptr;
+		delete text_field;
+		text_field = nullptr;
 	}
 
 }
@@ -841,7 +848,7 @@ void drawAllElementsInFBO(ContextManager* currentContext)
 
 	Slider::drawAllSliderFrames(currentContext);
 	Button::drawAllButtons(currentContext);
-	InputField::drawAllTexts(currentContext);
+	TextField::drawAllTexts(currentContext);
 	int mask = Button::GetMouseMask(currentContext);
 	if (mask != -1)
 	{
@@ -1274,13 +1281,14 @@ void standardCallBacksForBlocks::VerticalDisplay(ButtonBlock * block, void* args
 /***********************************************************************/
 
 
-unsigned int InputField::amount = 0;
-glm::vec2 InputField::scale = glm::vec2(0.0f);
+unsigned int TextField::amount = 0;
+glm::vec2 TextField::scale = glm::vec2(0.0f);
 
-void InputField::renderText()
+void TextField::renderText()
 {
 	glBindVertexArray(textVAO);
 	glBindBuffer(GL_UNIFORM_BUFFER, UBO);
+	glBindBufferBase(GL_UNIFORM_BUFFER, 0, UBO);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, CharacterAtlasTex);
 	ContextManager::textInputShader->use();
@@ -1294,9 +1302,9 @@ void InputField::renderText()
 	glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void InputField::drawCursor()
+void TextField::drawCursor()
 {
-	if ((inputFlags & INPUT_ACTIVE) != 0)
+	if ((textFlags & TEXTFIELD_INPUT_ACTIVE) != 0)
 	{
 		cursor_intensity = (sin(6.0f * glfwGetTime()) > 0) ? 255.0f * sin(6.0f * glfwGetTime()) : 0;
 		glBindVertexArray(cursorVAO);
@@ -1312,12 +1320,12 @@ void InputField::drawCursor()
 	
 }
 
-void InputField::updateUBO()
+void TextField::updateUBO()
 {
 	scale = glm::vec2(2.0f / context->contextInfo.WIDTH, 2.0f / context->contextInfo.HEIGHT);
-	if (printed_text != intended_text || (inputFlags & INPUT_TEXT_SHIFT) != 0)
+	if (printed_text != intended_text || (textFlags & TEXTFIELD_TEXT_SHIFT) != 0)
 	{
-		inputFlags &= ~INPUT_TEXT_SHIFT;
+		textFlags &= ~TEXTFIELD_TEXT_SHIFT;
 		letter_list.assign(128, -1);
 		float virt_cursorPos = strBegin;
 		std::string::const_iterator c;
@@ -1334,11 +1342,11 @@ void InputField::updateUBO()
 			letterPos_list[i] = letter_pos;
 			virt_cursorPos += text_stride_scale_param * 2.0f * (Characters[(int)symbol].Advance) / winWIDTH;
 		}
-		if ((inputFlags & INPUT_FIRST_LAUNCH) != 0)
+		if ((textFlags & TEXTFIELD_FIRST_LAUNCH) != 0)
 		{
 			cursorPos = virt_cursorPos;
 			cursorTransform = glm::translate(glm::mat4(1.0f), glm::vec3(cursorPos, buttonPos.y, 0.0f));
-			inputFlags &= ~INPUT_FIRST_LAUNCH;
+			textFlags &= ~TEXTFIELD_FIRST_LAUNCH;
 		}
 		
 		glBindBuffer(GL_UNIFORM_BUFFER, UBO);
@@ -1350,10 +1358,10 @@ void InputField::updateUBO()
 	
 }
 
-void InputField::inputOperations()
+void TextField::inputOperations()
 {
 	
-	if ((inputFlags & INPUT_ACTIVE) != 0 && context->contextInfo.input_symbol.second == true)
+	if ((textFlags & TEXTFIELD_INPUT_ACTIVE) != 0 && context->contextInfo.input_symbol.second == true)
 	{
 		
 		char symbol = context->contextInfo.input_symbol.first;
@@ -1365,7 +1373,7 @@ void InputField::inputOperations()
 		cursorTransform = glm::translate(glm::mat4(1.0f), glm::vec3(cursorPos, buttonPos.y, 0.0f));
 	}
 		
-	else if ((inputFlags & INPUT_ACTIVE) != 0 && context->contextInfo.special_symbol.second == true)
+	else if ((textFlags & TEXTFIELD_INPUT_ACTIVE) != 0 && context->contextInfo.special_symbol.second == true)
 	{
 		if (context->contextInfo.special_symbol.first == TEXT_BACKSPACE)
 		{
@@ -1396,7 +1404,7 @@ void InputField::inputOperations()
 	}
 }
 
-void InputField::manualCursorDesignation()
+void TextField::manualCursorDesignation()
 {
 	if (flags.if_hovered == 1 && flags.if_just_pressed == 1)
 	{
@@ -1440,7 +1448,7 @@ void InputField::manualCursorDesignation()
 	
 }
 
-void InputField::textSelection()
+void TextField::textSelection()
 {
 	
 	if (flags.if_just_pressed == 1)
@@ -1498,7 +1506,7 @@ void InputField::textSelection()
 	}
 }
 
-void InputField::drawSelectionRect()
+void TextField::drawSelectionRect()
 {
 	glBindVertexArray(selectionVAO);
 	ContextManager::cursorInputShader->use();
@@ -1509,42 +1517,46 @@ void InputField::drawSelectionRect()
 	glBindVertexArray(0);
 }
 
-void InputField::activateInputField()
+void TextField::activateInputField()
 {
-	if ((inputFlags & INPUT_ACTIVE) == 0 && flags.if_pressed == 1)
+	if ((textFlags & TEXTFIELD_INPUT) != 0 && ((textFlags & TEXTFIELD_INPUT_ACTIVE) == 0 && flags.if_pressed == 1))
 	{
-		inputFlags |= INPUT_ACTIVE;
+		textFlags |= TEXTFIELD_INPUT_ACTIVE;
 		std::cout << "ACTIVATED" << std::endl;
 	}
 		
-	else if(((inputFlags & INPUT_ACTIVE) != 0 && context->contextInfo.mouse_pressed == true) && flags.if_hovered == 0)
-		inputFlags &= ~INPUT_ACTIVE;
+	else if(((textFlags & TEXTFIELD_INPUT_ACTIVE) != 0 && context->contextInfo.mouse_pressed == true) && flags.if_hovered == 0)
+		textFlags &= ~TEXTFIELD_INPUT_ACTIVE;
 }
 
-void InputField::transferAllSymbols(vec2sq<float> pos)
+void TextField::transferAllSymbols(vec2sq<float> pos)
 {
 	strBegin = pos.x - size.x / 2 + 0.01f * size.x;
 	strEnd = pos.x + size.x / 2 - 0.01f * size.x;
 	baseline = pos.y - 32 * res_text_size / (context->contextInfo.HEIGHT);
 	vec2sq<float> prevPos = letterPos_list[0];
 	letterPos_list[0].x = strBegin;
-	inputFlags |= INPUT_TEXT_SHIFT;
+	textFlags |= TEXTFIELD_TEXT_SHIFT;
 	
 }
 
 
-InputField::InputField(ContextManager* currentContext, std::string line_filename,
-	float text_size, vec2sq<float> position, float sizeX, float sizeY, int Mask, bool if_static, void (*InputFieldAppearFunc)(InputField*, void*),
-	void (*InputFieldHideFunc)(InputField*, void*), void (*InputFieldDisplayFunc)(InputField*, void*), void* InputFieldAppear_args = NULL,
-	void* InputFieldHide_args = NULL, void* InputFieldDisplay_args = NULL)
-	: Button(currentContext, line_filename, position, sizeX, sizeY, Mask, if_static, NULL, NULL), appear_func(InputFieldAppearFunc), hide_func(InputFieldHideFunc), display_func(InputFieldDisplayFunc),
-	appear_args(InputFieldAppear_args), hide_args(InputFieldHide_args), display_args(InputFieldDisplay_args)
+TextField::TextField(ContextManager* currentContext, std::string line_filename,
+	float text_size, vec2sq<float> position, GCDenum textField_type,  float sizeX, float sizeY, int Mask, bool if_static, void (*TextFieldAppearFunc)(TextField*, void*),
+	void (*TextFieldHideFunc)(TextField*, void*), void (*TextFieldDisplayFunc)(TextField*, void*), void* TextFieldAppear_args,
+	void* TextFieldHide_args, void* TextFieldDisplay_args)
+	: Button(currentContext, line_filename, position, sizeX, sizeY, Mask, if_static, NULL, NULL), appear_func(TextFieldAppearFunc), hide_func(TextFieldHideFunc), display_func(TextFieldDisplayFunc),
+	appear_args(TextFieldAppear_args), hide_args(TextFieldHide_args), display_args(TextFieldDisplay_args)
 {
 	int winHEIGHT = context->contextInfo.HEIGHT;
-	inputFlags = 0;
+	textFlags = 0;
 	if (if_static)
 	{
-		inputFlags |= (INPUT_FIRST_LAUNCH | INPUT_CALLED);
+		textFlags |= (TEXTFIELD_FIRST_LAUNCH | TEXTFIELD_CALLED);
+	}
+	if (textField_type == GCDenum::GCD_INPUT_FIELD)
+	{
+		textFlags |= TEXTFIELD_INPUT;
 	}
 	intended_text = "BCDfjfldhg";
 	printed_text = "";
@@ -1560,7 +1572,7 @@ InputField::InputField(ContextManager* currentContext, std::string line_filename
 	flags.if_in_inputfield = 1;
 	glGenBuffers(1, &UBO);
 	glBindBuffer(GL_UNIFORM_BUFFER, UBO);
-	glBindBufferBase(GL_UNIFORM_BUFFER, amount, UBO);
+	
 	glBufferData(GL_UNIFORM_BUFFER, 2 * sizeof(float) + sizeof(glm::vec2) + 128 * sizeof(glm::mat4) + 32 * sizeof(glm::ivec4), nullptr, GL_DYNAMIC_DRAW);
 	strBegin = position.x - size.x / 2 + 0.01f * size.x;
 	strEnd = position.x + size.x / 2 - 0.01f * size.x;
@@ -1612,21 +1624,25 @@ InputField::InputField(ContextManager* currentContext, std::string line_filename
 	glEnableVertexAttribArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
-	context->InputFields.push_back(this);
+	context->TextFields.push_back(this);
 
 }
 
-void InputField::setCallPos(vec2sq<float> Call_Position)
+void TextField::setCallPos(vec2sq<float> Call_Position)
 {
 	callPos = Call_Position;
 	setButtonCallPos(Call_Position, GCDenum::GCD_NDC);
 }
 
-void InputField::drawTextInFBO()
+void TextField::drawTextInFBO()
 {
-	appear_func(this, appear_args);
-	display_func(this, display_args);
-	hide_func(this, hide_args);
+	if (appear_func != NULL && display_func != NULL && hide_func != NULL)
+	{
+		appear_func(this, appear_args);
+		display_func(this, display_args);
+		hide_func(this, hide_args);
+	}
+	
 	if (flags.if_display == 1)
 	{
 		activateInputField();
@@ -1642,14 +1658,18 @@ void InputField::drawTextInFBO()
 	
 }
 
-void InputField::drawAllTexts(ContextManager* currentContext)
+void TextField::drawAllTexts(ContextManager* currentContext)
 {
-	for (int i = 0; i < currentContext->InputFields.size(); i++)
+	for (int i = 0; i < currentContext->TextFields.size(); i++)
 	{
-		currentContext->InputFields[i]->drawTextInFBO();
+		currentContext->TextFields[i]->drawTextInFBO();
 	}
 }
 
+void TextField::changeInscription(std::string new_text)
+{
+	intended_text = new_text;
+}
 
 //For namespace standardCallBacksForSlider
 /***********************************************************************/
@@ -1710,61 +1730,61 @@ void standardCallBacksForSlider::SliderVerticalDisplay(Slider* slider, void*)
 
 
 
-void standardCallBacksForInputField::InputFieldAppear(InputField* input, void* args)
+void standardCallBacksForInputField::TextFieldAppear(TextField* text_field, void* args)
 {
 	Condition_struct* casted_args = (Condition_struct*)args;
 
-	if (casted_args->condition_func(input, casted_args->condition_args) == true && (input->inputFlags & INPUT_CALLED) == 0)
+	if (casted_args->condition_func(text_field, casted_args->condition_args) == true && (text_field->textFlags & TEXTFIELD_CALLED) == 0)
 	{
-		input->CallButton(true);
-		input->inputFlags |= INPUT_CALLED;
-		input->inputFlags |= INPUT_FIRST_LAUNCH;
-		input->setButtonPos(input->callPos + 0.5 * input->size);
-		input->transferAllSymbols(input->buttonPos + 0.5f * vec2sq<float>(-input->size.x, input->size.y));
-		input->flags.if_display = 1;
+		text_field->CallButton(true);
+		text_field->textFlags |= TEXTFIELD_CALLED;
+		text_field->textFlags |= TEXTFIELD_FIRST_LAUNCH;
+		text_field->setButtonPos(text_field->callPos + 0.5 * text_field->size);
+		text_field->transferAllSymbols(text_field->buttonPos + 0.5f * vec2sq<float>(-text_field->size.x, text_field->size.y));
+		text_field->flags.if_display = 1;
 	}
 }
 
-void standardCallBacksForInputField::InputFieldHide(InputField* input, void* args)
+void standardCallBacksForInputField::TextFieldHide(TextField* text_field, void* args)
 {
 	Condition_struct* casted_args = (Condition_struct*)args;
-	if (casted_args->condition_func(input, casted_args->condition_args) == true && (input->inputFlags & INPUT_CALLED) != 0)
+	if (casted_args->condition_func(text_field, casted_args->condition_args) == true && (text_field->textFlags & TEXTFIELD_CALLED) != 0)
 	{
-		input->inputFlags &= ~INPUT_CALLED;
-		input->inputFlags &= ~INPUT_ACTIVE;
-		input->CallButton(false);
+		text_field->textFlags &= ~TEXTFIELD_CALLED;
+		text_field->textFlags &= ~TEXTFIELD_INPUT_ACTIVE;
+		text_field->CallButton(false);
 	}
 
 }
 
-void standardCallBacksForInputField::InputFieldDisplay(InputField* input, void* args)
+void standardCallBacksForInputField::TextFieldDisplay(TextField* text_field, void* args)
 {
-	if ((input->inputFlags & INPUT_FIRST_LAUNCH) != 0)
+	if ((text_field->textFlags & TEXTFIELD_FIRST_LAUNCH) != 0)
 	{
-		input->setButtonPos(input->callPos + 0.5 * input->size);
-		input->transferAllSymbols(input->callPos + 0.5 * input->size);
-		input->inputFlags &= ~INPUT_FIRST_LAUNCH;
+		text_field->setButtonPos(text_field->callPos + 0.5 * text_field->size);
+		text_field->transferAllSymbols(text_field->callPos + 0.5 * text_field->size);
+		text_field->textFlags &= ~TEXTFIELD_FIRST_LAUNCH;
 	}
-	if ((input->inputFlags & INPUT_CALLED) != 0)
+	if ((text_field->textFlags & TEXTFIELD_CALLED) != 0)
 	{
-		if (input->buttonPos.y > input->callPos.y - 0.5 * input->size.y)
+		if (text_field->buttonPos.y > text_field->callPos.y - 0.5 * text_field->size.y)
 		{
-			input->setButtonPos(input->buttonPos + vec2sq<float>(0.0f, -0.002f));
-			input->transferAllSymbols(input->buttonPos);
+			text_field->setButtonPos(text_field->buttonPos + vec2sq<float>(0.0f, -0.002f));
+			text_field->transferAllSymbols(text_field->buttonPos);
 		}
 	}
-	else if ((input->inputFlags & INPUT_CALLED) == 0 && input->flags.if_display != 0)
+	else if ((text_field->textFlags & TEXTFIELD_CALLED) == 0 && text_field->flags.if_display != 0)
 	{
-		if (input->buttonPos.y >= input->callPos.y + 0.5 * input->size.y) input->flags.if_display = 0;
-		else if (input->buttonPos.y < input->callPos.y + 0.5 * input->size.y)
+		if (text_field->buttonPos.y >= text_field->callPos.y + 0.5 * text_field->size.y) text_field->flags.if_display = 0;
+		else if (text_field->buttonPos.y < text_field->callPos.y + 0.5 * text_field->size.y)
 		{
-			input->setButtonPos(input->buttonPos + vec2sq<float>(0.0f, 0.002f));
-			input->transferAllSymbols(input->buttonPos);
+			text_field->setButtonPos(text_field->buttonPos + vec2sq<float>(0.0f, 0.002f));
+			text_field->transferAllSymbols(text_field->buttonPos);
 		}
 	}
 }
 
-void checkFPS(float deltaTime)
+int checkFPS(float deltaTime)
 {
 	static float overallTime = 0;
 	static int number_of_frames = 0;
@@ -1772,12 +1792,14 @@ void checkFPS(float deltaTime)
 	{
 		overallTime += deltaTime;
 		number_of_frames += 1;
+		return -1;
 	}
 		
 	else
 	{
-		std::cout << number_of_frames << std::endl;
+		int FPS = number_of_frames;
 		overallTime = 0;
 		number_of_frames = 0;
+		return FPS;
 	}
 }

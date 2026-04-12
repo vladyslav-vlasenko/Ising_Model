@@ -29,22 +29,29 @@ __kernel void ChangingState(__read_only image2d_t SysSpins, __write_only image2d
         XORshift32(&s);
         spinState.x = s;
         int neigbors[4];
-        neigbors[0] = read_imagei(SysSpins, smp, (int2)((id.x+255)%256, id.y)).y;
-        neigbors[1] = read_imagei(SysSpins, smp, (int2)(id.x, (id.y+255)%256)).y;
-        neigbors[2] = read_imagei(SysSpins, smp, (int2)((id.x+257)%256, id.y)).y;
-        neigbors[3] = read_imagei(SysSpins, smp, (int2)(id.x, (id.y+257)%256)).y;
+        neigbors[0] = read_imagei(SysSpins, smp, (int2)((id.x+511)%512, id.y)).y;
+        neigbors[1] = read_imagei(SysSpins, smp, (int2)(id.x, (id.y+511)%512)).y;
+        neigbors[2] = read_imagei(SysSpins, smp, (int2)((id.x+513)%512, id.y)).y;
+        neigbors[3] = read_imagei(SysSpins, smp, (int2)(id.x, (id.y+513)%512)).y;
         float energ_ch = (float)energy_change(neigbors, spinState.y);
+        
         float prob =(float)abs(s)/2147483647.0f;
         float coef = exp(-energ_ch/(temprature));
         if ((prob<=coef && coef<1.0f) || coef>=1.0f)
         {
             spinState.y = -spinState.y;
+            spinState.w = (int)(energ_ch/2);
+        }
+        else
+        {
+             spinState.w = -(int)(energ_ch/2);
         }
         
     }
     else if(spinState.z == 0)
     {
         spinState.z = 1;
+        spinState.w = 0;
     }
     write_imagei(intermid, id, spinState);
 }

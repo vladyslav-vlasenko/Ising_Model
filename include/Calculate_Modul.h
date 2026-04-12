@@ -42,4 +42,5 @@ public:
 
 	cl_command_queue queue;
 	Processor(GLFWwindow* window);
+	virtual ~Processor();
 };
